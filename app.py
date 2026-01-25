@@ -23,8 +23,13 @@ def predict():
         car_doc = request.form.get("car_documents")
         assembly = request.form.get("assembly")
         transmission = request.form.get("transmission")
+        import os
+        base_path = os.path.dirname(os.path.abspath(__file__))
+        encdata_path = os.path.join(base_path, "encdata.json")
+        model_path = os.path.join(base_path, "model.pickle")
+        
         print(make,model,year,kms_driven,fuel,reg_city,car_doc,assembly,transmission)
-        with open("encdata.json","r") as file:
+        with open(encdata_path,"r") as file:
             data = json.load(file)
         mkenc = int(data["Make"][make])
         mdlenc = int(data["Model"][model])
@@ -34,9 +39,17 @@ def predict():
         assenc = int(data["Assembly"][assembly])
         trenc = int(data["Transmission"][transmission])
         print(mkenc,mdlenc,flenc,rgctenc,cardcdnc,assenc,trenc)
-        file.close()
-        with open("model.pickle","rb") as model:
-            mymodel = pickle.load(model)
+        # File is already closed after with block, no need to call file.close() explicitly if using with, 
+        # but the original code had it outside? Ah wait, 'with' handles close.
+        # Original code:
+        # with open("encdata.json","r") as file:
+        #     data = json.load(file)
+        # ... logic ...
+        # file.close() <--- This was redundant and actually incorrect indentation in original if it was inside 'if', 
+        # but here it is fine to remove it as 'with' handles it.
+        
+        with open(model_path,"rb") as model_file:
+            mymodel = pickle.load(model_file)
         res = mymodel.predict([[int(year),int(kms_driven),mkenc,mdlenc,flenc,rgctenc,cardcdnc,assenc,trenc]])
         print(res[0])
         return render_template("result.html",car_price = "Rs "+str(int(res[0]*0.3)))
